@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { apiRequest } from '../api/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -110,17 +110,35 @@ export default function BookAppointmentPage() {
 
   return (
     <div className="page-container">
-      <div className="form-card">
-        <h1>Book Appointment</h1>
+      <div className="page-header">
+        <div className="page-title-block">
+          <h1>Book an Appointment</h1>
+          <p className="subtitle">
+            Pick a specialist, choose a morning slot, and confirm your visit type.
+          </p>
+        </div>
+        <Link to="/my-appointments" className="btn btn-outline btn-sm">
+          View My Appointments
+        </Link>
+      </div>
 
-        {loadingDoctors && <p>Loading doctors...</p>}
-        {doctorsError && <div className="alert alert-error">{doctorsError}</div>}
+      {loadingDoctors && (
+        <div className="cards-grid">
+          <div className="skeleton-card" />
+          <div className="skeleton-card" />
+        </div>
+      )}
 
-        {!loadingDoctors && !doctorsError && (
-          <form onSubmit={handleSubmit} className="form-stack">
-            <label>
-              Select Doctor
+      {doctorsError && <div className="alert alert-error">{doctorsError}</div>}
+
+      {!loadingDoctors && !doctorsError && (
+        <form onSubmit={handleSubmit} className="booking-layout">
+          {/* Left Column: Booking Form Inputs */}
+          <div className="surface-card form-stack">
+            <div className="form-field">
+              <label htmlFor="doctor-select">1. Select Doctor</label>
               <select
+                id="doctor-select"
                 value={doctorId}
                 onChange={(e) => setDoctorId(e.target.value)}
                 required
@@ -135,67 +153,154 @@ export default function BookAppointmentPage() {
                   </option>
                 ))}
               </select>
-            </label>
+            </div>
 
-            <label>
-              Appointment Date
+            {selectedDoctor && (
+              <div className="doctor-preview-card">
+                <div>
+                  <div className="doctor-preview-name">{selectedDoctor.name}</div>
+                  <div className="doctor-preview-spec">
+                    {selectedDoctor.specialization}
+                  </div>
+                </div>
+                <div className="doctor-preview-fee">
+                  Base Fee: ₹{selectedDoctor.consultationFee}
+                </div>
+              </div>
+            )}
+
+            <div className="form-field">
+              <label htmlFor="appointment-date">2. Appointment Date</label>
               <input
+                id="appointment-date"
                 type="date"
                 value={date}
                 min={todayMin}
                 onChange={(e) => setDate(e.target.value)}
                 required
               />
-            </label>
-
-            <label>
-              Time Slot
-              <select
-                value={timeSlot}
-                onChange={(e) => setTimeSlot(e.target.value)}
-                required
-              >
-                {ALLOWED_TIME_SLOTS.map((slot) => (
-                  <option key={slot} value={slot}>
-                    {slot}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              Visit Type
-              <select
-                value={visitType}
-                onChange={(e) => setVisitType(e.target.value)}
-              >
-                <option value="in-person">In-Person (Full Fee)</option>
-                <option value="video">Video Consultation (20% Off)</option>
-              </select>
-            </label>
-
-            <div className="fee-preview">
-              Payable fee: <strong>₹{fee}</strong>
             </div>
 
-            {submitError && <div className="alert alert-error">{submitError}</div>}
+            <div className="form-field">
+              <span className="field-label">3. Choose Time Slot</span>
+              <div className="slots-grid" role="group" aria-label="Time slots">
+                {ALLOWED_TIME_SLOTS.map((slot) => (
+                  <button
+                    key={slot}
+                    type="button"
+                    className={`slot-pill ${timeSlot === slot ? 'selected' : ''}`}
+                    onClick={() => setTimeSlot(slot)}
+                  >
+                    {slot}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="form-field">
+              <span className="field-label">4. Visit Type</span>
+              <div className="visit-type-grid" role="group" aria-label="Visit type">
+                <button
+                  type="button"
+                  className={`visit-card ${visitType === 'in-person' ? 'selected' : ''}`}
+                  onClick={() => setVisitType('in-person')}
+                >
+                  <div className="visit-card-head">
+                    <span className="visit-card-title">In-Person Visit</span>
+                  </div>
+                  <span className="visit-card-sub">
+                    Standard clinic consultation fee
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`visit-card ${visitType === 'video' ? 'selected' : ''}`}
+                  onClick={() => setVisitType('video')}
+                >
+                  <div className="visit-card-head">
+                    <span className="visit-card-title">Video Consultation</span>
+                    <span className="discount-badge">20% OFF</span>
+                  </div>
+                  <span className="visit-card-sub">
+                    Consult online from anywhere
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Live Summary & Submit */}
+          <aside className="summary-card">
+            <h2 className="summary-title">Booking Summary</h2>
+
+            <div className="summary-rows">
+              <div className="summary-row">
+                <span className="summary-row-label">Doctor</span>
+                <span className="summary-row-value">
+                  {selectedDoctor ? selectedDoctor.name : 'Not selected'}
+                </span>
+              </div>
+              <div className="summary-row">
+                <span className="summary-row-label">Specialization</span>
+                <span className="summary-row-value">
+                  {selectedDoctor ? selectedDoctor.specialization : '-'}
+                </span>
+              </div>
+              <div className="summary-row">
+                <span className="summary-row-label">Date</span>
+                <span className="summary-row-value">{date}</span>
+              </div>
+              <div className="summary-row">
+                <span className="summary-row-label">Time Slot</span>
+                <span className="summary-row-value">{timeSlot}</span>
+              </div>
+              <div className="summary-row">
+                <span className="summary-row-label">Visit Type</span>
+                <span className="summary-row-value">
+                  {visitType === 'video' ? 'Video (20% Off)' : 'In-Person'}
+                </span>
+              </div>
+            </div>
+
+            <div className="fee-preview">
+              <span>Payable fee:</span>
+              <strong className="fee-amount">₹{fee}</strong>
+            </div>
+
+            {submitError && (
+              <div className="alert alert-error" style={{ marginBottom: '1rem' }}>
+                {submitError}
+              </div>
+            )}
+
             {bookedAppointmentNo && (
-              <div className="alert alert-success">
-                Appointment booked! Your Appointment No:{' '}
-                <strong>{bookedAppointmentNo}</strong>
+              <div className="alert alert-success" style={{ marginBottom: '1rem' }}>
+                <div>
+                  Appointment booked! Your Appointment No:{' '}
+                  <strong>{bookedAppointmentNo}</strong>
+                  <div style={{ marginTop: '0.45rem' }}>
+                    <Link
+                      to="/my-appointments"
+                      style={{ fontWeight: 700, textDecoration: 'underline' }}
+                    >
+                      Go to My Appointments →
+                    </Link>
+                  </div>
+                </div>
               </div>
             )}
 
             <button
               type="submit"
-              className="btn btn-primary"
+              className="btn btn-primary btn-block"
               disabled={submitting || !doctorId}
             >
               {submitting ? 'Booking...' : 'Confirm Booking'}
             </button>
-          </form>
-        )}
-      </div>
+          </aside>
+        </form>
+      )}
     </div>
   );
 }

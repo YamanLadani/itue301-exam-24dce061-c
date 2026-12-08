@@ -127,8 +127,8 @@ All endpoints represent distinct resources (`/doctors`, `/appointments`, `/appoi
 ## 2. Frontend Bundle-Size Comparison (Lazy Loading `DoctorPanel`)
 | Build State          | Main JS Bundle (`index-*.js`) | Main Gzip | Separate Chunk (`DoctorPanel-*.js`) |
 | -------------------- | ----------------------------- | --------- | ----------------------------------- |
-| Before lazy loading  | 175.20 kB                     | 56.79 kB  | None (bundled in main)              |
-| After lazy loading   | 176.06 kB                     | 57.24 kB  | 0.38 kB (gzip: 0.27 kB)             |
+| Before lazy loading  | 185.14 kB                     | 58.73 kB  | None (bundled in main)              |
+| After lazy loading   | 185.19 kB                     | 59.06 kB  | 1.11 kB (gzip: 0.45 kB)             |
 
 *(Captured in `docs/build-before-lazy.txt` and `docs/build-after-lazy.txt`.)*
 

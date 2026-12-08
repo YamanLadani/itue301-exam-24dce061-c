@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { apiRequest } from '../api/api';
 import { useAuth } from '../context/AuthContext';
 import AppointmentCard from '../components/AppointmentCard';
@@ -68,20 +68,61 @@ export default function MyAppointmentsPage() {
     }
   }
 
+  // Client-side combined filters (no extra API calls)
   const filteredAppointments = appointments.filter(
     (a) =>
       (statusFilter === 'All' || a.status === statusFilter) &&
       (visitTypeFilter === 'All' || a.visitType === visitTypeFilter)
   );
 
+  // Summary counts derived during render
+  const bookedCount = appointments.filter((a) => a.status === 'booked').length;
+  const completedCount = appointments.filter((a) => a.status === 'completed').length;
+  const videoCount = appointments.filter((a) => a.visitType === 'video').length;
+
   return (
     <div className="page-container">
       <div className="page-header">
-        <h1>My Appointments</h1>
+        <div className="page-title-block">
+          <h1>My Appointments</h1>
+          <p className="subtitle">
+            Track upcoming consultations, filter by status or visit type, and manage
+            bookings.
+          </p>
+        </div>
 
+        <Link to="/book" className="btn btn-primary btn-sm">
+          + Book New Appointment
+        </Link>
+      </div>
+
+      {/* Quick Summary Stats */}
+      {!loading && !error && (
+        <div className="stats-strip">
+          <div className="stat-card">
+            <div className="stat-label">Total</div>
+            <div className="stat-value">{appointments.length}</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Upcoming (Booked)</div>
+            <div className="stat-value">{bookedCount}</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Completed</div>
+            <div className="stat-value">{completedCount}</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Video Visits</div>
+            <div className="stat-value">{videoCount}</div>
+          </div>
+        </div>
+      )}
+
+      {/* Filter Toolbar */}
+      <div className="filters-panel">
         <div className="filters-bar">
-          <label>
-            Status:
+          <label className="filter-group">
+            <span>Status:</span>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -95,8 +136,8 @@ export default function MyAppointmentsPage() {
             </select>
           </label>
 
-          <label>
-            Visit Type:
+          <label className="filter-group">
+            <span>Visit Type:</span>
             <select
               value={visitTypeFilter}
               onChange={(e) => setVisitTypeFilter(e.target.value)}
@@ -107,16 +148,51 @@ export default function MyAppointmentsPage() {
             </select>
           </label>
         </div>
+
+        <span className="results-count">
+          Showing {filteredAppointments.length} of {appointments.length}
+        </span>
       </div>
 
-      {actionError && <div className="alert alert-error">{actionError}</div>}
+      {actionError && (
+        <div className="alert alert-error" style={{ marginBottom: '1rem' }}>
+          {actionError}
+        </div>
+      )}
 
       {loading ? (
-        <p>Loading your appointments...</p>
+        <div className="cards-grid" aria-busy="true" aria-label="Loading appointments">
+          <div className="skeleton-card" />
+          <div className="skeleton-card" />
+          <div className="skeleton-card" />
+        </div>
       ) : error ? (
         <div className="alert alert-error">{error}</div>
       ) : filteredAppointments.length === 0 ? (
-        <p className="empty-state">No appointments found</p>
+        <div className="empty-state">
+          <h3>No appointments found</h3>
+          <p>
+            {appointments.length === 0
+              ? 'You have not booked any appointments yet.'
+              : 'No appointments match your selected filters.'}
+          </p>
+          {appointments.length === 0 ? (
+            <Link to="/book" className="btn btn-primary btn-sm">
+              Book Your First Slot
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => {
+                setStatusFilter('All');
+                setVisitTypeFilter('All');
+              }}
+            >
+              Reset Filters
+            </button>
+          )}
+        </div>
       ) : (
         <div className="cards-grid">
           {filteredAppointments.map((appt) => (

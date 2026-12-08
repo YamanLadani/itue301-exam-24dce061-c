@@ -18,11 +18,24 @@ const app = express();
 // 1. Global request logger FIRST so every request and response time is logged
 app.use(requestLogger);
 
-// 2. CORS and JSON body parser
-const allowedOrigin = process.env.CORS_ORIGIN || 'http://localhost:5173';
+// 2. CORS and JSON body parser (allow configured origin plus local Vite ports)
+const configuredOrigin = process.env.CORS_ORIGIN || 'http://localhost:5173';
+const allowedOrigins = [
+  configuredOrigin,
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:5174',
+];
 app.use(
   cors({
-    origin: allowedOrigin,
+    origin(origin, callback) {
+      // Allow requests with no Origin header (curl, Postman) or listed Vite origins
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Not allowed by CORS'));
+    },
     exposedHeaders: ['X-Cache'],
   })
 );
